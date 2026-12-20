@@ -26,15 +26,23 @@ enum OrderStatus {
   cancelled
 }
 
+enum PromotionRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 model User {
-  id           String        @id @default(cuid())
-  name         String
-  email        String        @unique
-  passwordHash String
-  role         UserRole      @default(STAFF)
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
-  sessions     UserSession[]
+  id                        String             @id @default(cuid())
+  name                      String
+  email                     String             @unique
+  passwordHash              String
+  role                      UserRole           @default(STAFF)
+  createdAt                 DateTime           @default(now())
+  updatedAt                 DateTime           @updatedAt
+  sessions                  UserSession[]
+  promotionRequestsSent     PromotionRequest[] @relation("PromotionRequestRequester")
+  promotionRequestsReviewed PromotionRequest[] @relation("PromotionRequestReviewer")
 }
 
 model Product {
@@ -136,3 +144,22 @@ model VisitorLog {
   @@index([createdAt])
 }
 
+model PromotionRequest {
+  id                 String                 @id @default(cuid())
+  requesterId        String
+  reviewedById       String?
+  pendingRequesterId String?                @unique
+  reason             String                 @db.VarChar(1000)
+  reviewNote         String?                @db.VarChar(1000)
+  status             PromotionRequestStatus @default(PENDING)
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+  reviewedAt         DateTime?
+
+  requester User  @relation("PromotionRequestRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  reviewer  User? @relation("PromotionRequestReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([requesterId, status])
+  @@index([status, createdAt])
+  @@index([reviewedById])
+}

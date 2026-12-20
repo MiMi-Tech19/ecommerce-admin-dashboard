@@ -13,11 +13,10 @@ import usersRouter from './routes/users.routes.js';
 import cookieParser from 'cookie-parser';
 import sessionsRouter from './routes/sessions.routes.js';
 import adminSessionsRouter from './routes/admin-sessions.routes.js';
-
+import promotionRequestsRouter from './routes/promotion-requests.routes.js';
 const app = express();
 
 const PORT = Number(process.env.PORT) || 5000;
-
 
 app.use(helmet());
 app.use(
@@ -33,6 +32,7 @@ app.use('/api/products', productsRouter);
 app.use('/api/orders', ordersRouter);
 app.use('/api/analytics', analyticsRouter);
 app.use('/api/users', usersRouter);
+app.use('/api/promotion-requests', promotionRequestsRouter);
 app.use('/api/sessions', sessionsRouter);
 app.use('/api/admin/sessions', adminSessionsRouter);
 app.get('/api/health', (_req, res) => {

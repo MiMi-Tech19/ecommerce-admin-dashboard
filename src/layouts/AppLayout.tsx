@@ -10,12 +10,12 @@ import {
   Settings,
   ShoppingCart,
   X,
+  ShieldCheck,
 } from "lucide-react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { NotificationDropdown } from "../components/notifications/NotificationDropdown";
 interface NavigationItem {
-
   label: string;
   path: string;
   icon: typeof LayoutDashboard;
@@ -43,6 +43,11 @@ const navigationItems: NavigationItem[] = [
     icon: BarChart3,
   },
   {
+    label: "Promotion Requests",
+    path: "/promotion-requests",
+    icon: ShieldCheck,
+  },
+  {
     label: "User Management",
     path: "/users",
     icon: Users,
@@ -65,12 +70,12 @@ export function AppLayout() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const handleLogout = async () => {
-  try {
-    await logout();
-  } finally {
-    navigate("/login", { replace: true });
-  }
-};
+    try {
+      await logout();
+    } finally {
+      navigate("/login", { replace: true });
+    }
+  };
   const closeMobileMenu = () => {
     setIsMobileMenuOpen(false);
   };
@@ -103,7 +108,7 @@ export function AppLayout() {
           </div>
         </div>
 
-        <nav className="flex-1 p-4">
+        <nav className="min-h-0 flex-1 overflow-y-auto p-4">
           <p className="mb-3 px-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
             Menu
           </p>
@@ -132,8 +137,8 @@ export function AppLayout() {
             })}
           </ul>
         </nav>
-
-        <div className="border-t border-slate-200 p-4">
+        <div className="shrink-0 border-t border-slate-200 p-4">
+          {/* Store Status */}
           <div className="rounded-xl bg-slate-50 p-3">
             <p className="text-xs font-medium text-slate-900">Store status</p>
 
@@ -143,6 +148,35 @@ export function AppLayout() {
                 All systems operational
               </span>
             </div>
+          </div>
+
+          {/* User Profile */}
+          <div className="mt-4 flex items-center gap-3 border-t border-slate-200 pt-4">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-900 text-sm font-semibold text-white">
+              {user?.name?.charAt(0).toUpperCase() ?? "U"}
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold text-slate-900">
+                {user?.name ?? "User"}
+              </p>
+
+              <p className="truncate text-xs text-slate-500">{user?.email}</p>
+
+              <p className="mt-0.5 text-xs font-medium text-blue-600">
+                {user?.role === "ADMIN" ? "Administrator" : "Staff"}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              aria-label="Log out"
+              title="Log out"
+              className="shrink-0 rounded-lg p-2 text-slate-500 transition hover:bg-red-50 hover:text-red-600"
+            >
+              <LogOut size={18} />
+            </button>
           </div>
         </div>
       </aside>
@@ -176,7 +210,7 @@ export function AppLayout() {
           </button>
         </div>
 
-        <nav className="flex-1 p-4">
+        <nav className="min-h-0 flex-1 overflow-y-auto p-4">
           <p className="mb-3 px-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
             Menu
           </p>
@@ -206,7 +240,8 @@ export function AppLayout() {
           </ul>
         </nav>
 
-        <div className="border-t border-slate-200 p-4">
+        <div className="shrink-0 border-t border-slate-200 p-4">
+          {/* Store Status */}
           <div className="rounded-xl bg-slate-50 p-3">
             <p className="text-xs font-medium text-slate-900">Store status</p>
 
@@ -216,6 +251,35 @@ export function AppLayout() {
                 All systems operational
               </span>
             </div>
+          </div>
+
+          {/* User Profile */}
+          <div className="mt-4 flex items-center gap-3 border-t border-slate-200 pt-4">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-900 text-sm font-semibold text-white">
+              {user?.name?.charAt(0).toUpperCase() ?? "U"}
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold text-slate-900">
+                {user?.name ?? "User"}
+              </p>
+
+              <p className="truncate text-xs text-slate-500">{user?.email}</p>
+
+              <p className="mt-0.5 text-xs font-medium text-blue-600">
+                {user?.role === "ADMIN" ? "Administrator" : "Staff"}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              aria-label="Log out"
+              title="Log out"
+              className="shrink-0 rounded-lg p-2 text-slate-500 transition hover:bg-red-50 hover:text-red-600"
+            >
+              <LogOut size={18} />
+            </button>
           </div>
         </div>
       </aside>
@@ -242,7 +306,7 @@ export function AppLayout() {
               </p>
 
               <h2 className="text-sm font-semibold text-slate-900 dark:text-white sm:text-base">
-                Admin Dashboard
+                {user?.role === "ADMIN" ? "Admin Dashboard" : "Staff Dashboard"}
               </h2>
             </div>
           </div>
@@ -262,40 +326,7 @@ export function AppLayout() {
             {/* Notifications */}
             <NotificationDropdown />
 
-
             {/* User */}
-            <div className="flex items-center gap-3 border-l border-slate-200 pl-3 dark:border-slate-700">
-              <div className="hidden text-right sm:block">
-                <p className="text-sm font-medium text-slate-900 dark:text-white">
-                  {user?.name ?? "User"}
-                </p>
-
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {user?.email}
-                </p>
-
-                <p className="text-xs font-medium text-blue-600 dark:text-blue-400">
-                  {user?.role === "ADMIN" ? "Administrator" : "Staff"}
-                </p>
-              </div>
-
-              <div
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-900 text-sm font-semibold text-white"
-                aria-label={`${user?.name ?? "User"} profile`}
-              >
-                {user?.name?.charAt(0).toUpperCase() ?? "U"}
-              </div>
-
-              <button
-                type="button"
-                onClick={handleLogout}
-                aria-label="Log out"
-                title="Log out"
-                className="rounded-lg p-2 text-slate-600 transition hover:bg-red-50 hover:text-red-600 dark:text-slate-300 dark:hover:bg-red-950"
-              >
-                <LogOut size={19} />
-              </button>
-            </div>
           </div>
         </header>
 
