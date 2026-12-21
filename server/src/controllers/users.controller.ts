@@ -1,11 +1,10 @@
-
-import type { Response } from 'express';
-import { prisma } from '../config/database.js';
-import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
+import type { Response } from "express";
+import { prisma } from "../config/database.js";
+import type { AuthenticatedRequest } from "../middleware/auth.middleware.js";
 import {
   updateProfileSchema,
   updateUserRoleSchema,
-} from '../validators/user.validator.js';
+} from "../validators/user.validator.js";
 
 export async function getUsers(_req: AuthenticatedRequest, res: Response) {
   const users = await prisma.user.findMany({
@@ -17,7 +16,7 @@ export async function getUsers(_req: AuthenticatedRequest, res: Response) {
       createdAt: true,
     },
     orderBy: {
-      createdAt: 'desc',
+      createdAt: "desc",
     },
   });
 
@@ -36,7 +35,7 @@ export async function updateMyProfile(
   if (!result.success) {
     return res.status(400).json({
       success: false,
-      message: 'Invalid profile data.',
+      message: "Invalid profile data.",
       errors: result.error.flatten(),
     });
   }
@@ -59,21 +58,18 @@ export async function updateMyProfile(
 
   return res.status(200).json({
     success: true,
-    message: 'Profile updated successfully.',
+    message: "Profile updated successfully.",
     user: updatedUser,
   });
 }
 
-export async function updateUserRole(
-  req: AuthenticatedRequest,
-  res: Response,
-) {
+export async function updateUserRole(req: AuthenticatedRequest, res: Response) {
   const userId = req.params.id;
 
-  if (typeof userId !== 'string' || !userId.trim()) {
+  if (typeof userId !== "string" || !userId.trim()) {
     return res.status(400).json({
       success: false,
-      message: 'Invalid user ID.',
+      message: "Invalid user ID.",
     });
   }
 
@@ -82,7 +78,7 @@ export async function updateUserRole(
   if (!result.success) {
     return res.status(400).json({
       success: false,
-      message: 'Invalid role data.',
+      message: "Invalid role data.",
       errors: result.error.flatten(),
     });
   }
@@ -108,21 +104,21 @@ export async function updateUserRole(
             status: 404,
             body: {
               success: false,
-              message: 'User not found.',
+              message: "User not found.",
             },
           };
         }
 
         if (
           existingUser.id === req.user?.userId &&
-          existingUser.role === 'ADMIN' &&
-          role !== 'ADMIN'
+          existingUser.role === "ADMIN" &&
+          role !== "ADMIN"
         ) {
           return {
             status: 400,
             body: {
               success: false,
-              message: 'You cannot change your own administrator role.',
+              message: "You cannot change your own administrator role.",
             },
           };
         }
@@ -138,9 +134,9 @@ export async function updateUserRole(
           };
         }
 
-        if (existingUser.role === 'ADMIN' && role === 'STAFF') {
+        if (existingUser.role === "ADMIN" && role === "STAFF") {
           const adminCount = await tx.user.count({
-            where: { role: 'ADMIN' },
+            where: { role: "ADMIN" },
           });
 
           if (adminCount <= 1) {
@@ -148,7 +144,7 @@ export async function updateUserRole(
               status: 409,
               body: {
                 success: false,
-                message: 'The last administrator cannot be demoted.',
+                message: "The last administrator cannot be demoted.",
               },
             };
           }
@@ -166,6 +162,24 @@ export async function updateUserRole(
           },
         });
 
+        // Resolve any pending promotion request when an admin
+        // promotes a staff member directly.
+        if (existingUser.role === "STAFF" && role === "ADMIN") {
+          await tx.promotionRequest.updateMany({
+            where: {
+              requesterId: userId,
+              status: "PENDING",
+            },
+            data: {
+              status: "APPROVED",
+              reviewedById: req.user!.userId,
+              reviewedAt: new Date(),
+              reviewNote: "Approved through direct administrator promotion.",
+              pendingRequesterId: null,
+            },
+          });
+        }
+
         return {
           status: 200,
           body: {
@@ -176,21 +190,21 @@ export async function updateUserRole(
         };
       },
       {
-        isolationLevel: 'Serializable',
+        isolationLevel: "Serializable",
       },
     );
 
     return res.status(outcome.status).json(outcome.body);
   } catch (error) {
     if (
-      typeof error === 'object' &&
+      typeof error === "object" &&
       error !== null &&
-      'code' in error &&
-      error.code === 'P2034'
+      "code" in error &&
+      error.code === "P2034"
     ) {
       return res.status(409).json({
         success: false,
-        message: 'A concurrent role update occurred. Please try again.',
+        message: "A concurrent role update occurred. Please try again.",
       });
     }
 
