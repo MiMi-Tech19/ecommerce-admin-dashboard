@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useSettings } from "../context/SettingsContext";
 import { useAuth } from "../context/AuthContext";
-import { SessionManagement } from '../components/settings/SessionManagement';
+import { SessionManagement } from "../components/settings/SessionManagement";
 
 export function SettingsPage() {
   const { settings, dispatch } = useSettings();
@@ -9,7 +9,9 @@ export function SettingsPage() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const { updateProfile } = useAuth();
+  const { user, updateProfile } = useAuth();
+
+const [adminName, setAdminName] = useState(() => user?.name ?? "");
 
   function updateField<K extends keyof typeof settings>(
     field: K,
@@ -62,14 +64,8 @@ export function SettingsPage() {
   const validateForm = (): boolean => {
     const newErrors: Record<string, string> = {};
 
-    if (!settings.adminName.trim()) {
-      newErrors.adminName = "Admin name is required.";
-    }
-
-    if (!settings.adminEmail.trim()) {
-      newErrors.adminEmail = "Email address is required.";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(settings.adminEmail.trim())) {
-      newErrors.adminEmail = "Enter a valid email address.";
+    if (!adminName.trim()) {
+      newErrors.adminName = "Your name is required.";
     }
 
     if (!settings.storeName.trim()) {
@@ -95,13 +91,7 @@ export function SettingsPage() {
     setSaving(true);
 
     try {
-      await updateProfile(settings.adminName.trim());
-
-      dispatch({
-        type: "UPDATE_TEXT_FIELD",
-        field: "adminName",
-        value: settings.adminName.trim(),
-      });
+      await updateProfile(adminName.trim());
 
       setSaved(true);
     } catch (error) {
@@ -131,7 +121,7 @@ export function SettingsPage() {
           <div className="mb-5">
             <h2 className="text-lg font-semibold text-slate-900">Profile</h2>
             <p className="mt-1 text-sm text-slate-500">
-              Update the administrator information.
+              Update your account information.
             </p>
           </div>
 
@@ -141,16 +131,27 @@ export function SettingsPage() {
                 htmlFor="admin-name"
                 className="mb-1 block text-sm font-medium text-slate-700"
               >
-                Admin Name
+                Full Name
               </label>
 
               <input
                 id="admin-name"
                 type="text"
-                value={settings.adminName}
-                onChange={(event) =>
-                  updateField("adminName", event.target.value)
-                }
+                value={adminName}
+                onChange={(event) => {
+                  setAdminName(event.target.value);
+                  setSaved(false);
+
+                  setErrors((currentErrors) => {
+                    if (!("adminName" in currentErrors)) {
+                      return currentErrors;
+                    }
+
+                    const nextErrors = { ...currentErrors };
+                    delete nextErrors.adminName;
+                    return nextErrors;
+                  });
+                }}
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
               />
               {errors.adminName && (
@@ -171,17 +172,10 @@ export function SettingsPage() {
               <input
                 id="admin-email"
                 type="email"
-                value={settings.adminEmail}
-                onChange={(event) =>
-                  updateField("adminEmail", event.target.value)
-                }
+                value={user?.email ?? ""}
+                readOnly
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
               />
-              {errors.adminEmail && (
-                <p className="mt-1 text-sm text-red-600" role="alert">
-                  {errors.adminEmail}
-                </p>
-              )}
             </div>
           </div>
         </div>
@@ -372,7 +366,7 @@ export function SettingsPage() {
         >
           {saving ? "Saving..." : "Save Changes"}
         </button>
-            </div>
+      </div>
 
       <SessionManagement />
     </section>
